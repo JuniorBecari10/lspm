@@ -17,7 +17,8 @@ use crate::{
     registry::model::{InstallKind, ResolvedEntry},
 };
 
-// only change this after introducing a breaking change to the registry state.
+// only change this after introducing a breaking change to the state.
+// this means any change to the struct below.
 const SCHEMA_VERSION: u32 = 0;
 
 #[derive(Serialize, Deserialize, Debug, Default)]
@@ -28,6 +29,7 @@ pub struct State {
 }
 
 // paths of all the links of any binary this may have
+// this is an alias because it will be easier to refactor if the type eventually changes
 pub type Links = Vec<PathBuf>;
 
 #[derive(Serialize, Deserialize, Debug)]
