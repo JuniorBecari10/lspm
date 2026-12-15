@@ -14,7 +14,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-// this places a link/shim in lspctl/bin and in the list of directories passed in
+// this places a link or shim in <root>/bin and in the list of directories passed in
 // output may be a list of files, as in a sync operation, but that should be handled by 'place',
 // which receives output_mode from this function.
 fn link_with(
@@ -37,7 +37,7 @@ fn link_with(
             continue; // binary not in the registry; skip it.
         }
 
-        // link in lspctl/bin
+        // link in lspm/bin
         let bin = place(&name, &file, &bin_dir, OutputMode::Directory)?;
 
         // link in outputs

@@ -16,7 +16,7 @@ use crate::{
     paths,
 };
 
-/// creates a new temporary file in lspctl/tmp.
+/// creates a new temporary file in <root>/tmp.
 /// requires tmp to exist. error if not.
 /// it doesn't create it because it is expected to exist at this point.
 pub fn new_temp() -> anyhow::Result<NamedTempFile> {

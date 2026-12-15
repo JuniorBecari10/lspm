@@ -137,7 +137,7 @@ pub enum DeleteSubcommand {
     /// Delete the lockfile in case of a deadlock
     Lockfile,
 
-    /// Delete every data related to lspctl
+    /// Delete every data related to lspm
     All,
 }
 

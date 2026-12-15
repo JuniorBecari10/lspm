@@ -11,17 +11,19 @@ macro_rules! def_consts {
 
 const BANNER_ART: &str = formatcp!(
     r#"
-  _                _   _ 
- | |___ _ __   ___| |_| |
- | / __| '_ \ / __| __| |
- | \__ \ |_) | (__| |_| |
- |_|___/ .__/ \___|\__|_|    {APP_VERSION}
-       |_|               "#
+  _                     
+ | |                    
+ | |___ _ __  _ __ ___  
+ | / __| '_ \| '_ ` _ \ 
+ | \__ \ |_) | | | | | |
+ |_|___/ .__/|_| |_| |_|    {APP_VERSION}
+       | |              
+       |_|              "#
 );
 
 def_consts!(
-    APP_NAME = "lspctl",
-    APP_VERSION = "0.2.0 beta",
+    APP_NAME = "lspm",
+    APP_VERSION = "0.3.0 beta",
     APP_DESC = "A standalone, cross-platform package manager for LSP and DAP servers, linters, and formatters.",
     BANNER = BANNER_ART,
 );

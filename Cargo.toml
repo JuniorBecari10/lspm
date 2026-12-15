@@ -1,6 +1,6 @@
 [package]
-name = "lspctl"
-version = "0.1.0"
+name = "lspm"
+version = "0.3.0-beta"
 edition = "2024"
 
 [dependencies]

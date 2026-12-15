@@ -10,7 +10,7 @@ def_consts!(
     REGISTRY_DIR = "registry",
     PACKAGES_DIR = "packages",
     STATE_FILE = "state.json",
-    LOCK_FILE = "lspctl.lock",
+    LOCK_FILE = "lock",
 );
 
 pub fn root_dir() -> PathBuf {
