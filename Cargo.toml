@@ -5,7 +5,7 @@ edition = "2024"
 description = "A standalone, cross-platform package manager for LSP and DAP servers, linters, and formatters."
 readme = "README.md"
 repository = "https://github.com/JuniorBecari10/lspm"
-license = "BSD 3-Clause \"New\" or \"Revised\""
+license = "BSD-3-Clause"
 
 [dependencies]
 anyhow = "1.0.103"
