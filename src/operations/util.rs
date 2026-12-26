@@ -1,7 +1,4 @@
-use std::{
-    collections::HashSet,
-    path::{Path, PathBuf},
-};
+use std::{collections::HashSet, path::PathBuf};
 
 use colored::Colorize;
 use dialoguer::Confirm;
@@ -10,7 +7,10 @@ use time::OffsetDateTime;
 use crate::{
     end, end_error, error, header,
     log::Format,
-    operations::model::{Action, Marker, OperationResult, PackageSelection, VersionDisplay},
+    operations::model::{
+        AcceptSync, Action, DownloadedRelease, Marker, OperationResult, PackageSelection,
+        ReleaseVersion, ShowFilters, VersionDisplay, WriteOptions,
+    },
     registry::{
         self,
         model::{Entry, Registry, Release},
@@ -24,102 +24,6 @@ use crate::{
 // how much it needs to be close to the word you typed to be in the suggestion list
 const SUGGESTION_THRESHOLD: f64 = 0.7;
 const MAX_SUGGESTIONS: usize = 3;
-
-#[derive(Copy, Clone, Debug)]
-pub struct Output<'a> {
-    pub output: &'a [PathBuf],
-    pub mode: OutputMode,
-}
-
-impl<'a> Output<'a> {
-    pub fn new(output: &'a [PathBuf], mode: OutputMode) -> Self {
-        Self { output, mode }
-    }
-}
-
-/// groups flags used in 'list' and 'search' commands.
-#[derive(Copy, Clone, Debug)]
-pub struct ListFlags {
-    pub installed: bool,
-    pub verbose: bool,
-}
-
-impl ListFlags {
-    pub fn new(installed: bool, verbose: bool) -> Self {
-        Self { installed, verbose }
-    }
-}
-
-#[derive(Clone, Copy)]
-pub struct WriteOptions {
-    pub display: VersionDisplay,
-    pub verbose: bool,
-    pub show_marker: bool,
-}
-
-impl From<ListFlags> for WriteOptions {
-    fn from(flags: ListFlags) -> Self {
-        Self {
-            display: if flags.installed {
-                VersionDisplay::Installed
-            } else {
-                VersionDisplay::RegistryIfMatches
-            },
-
-            verbose: flags.verbose,
-            show_marker: !flags.installed,
-        }
-    }
-}
-
-#[derive(Copy, Clone, Debug)]
-pub enum OutputMode {
-    Directory,
-    File,
-}
-
-impl OutputMode {
-    pub fn join_if_dir(&self, a: &Path, b: impl AsRef<Path>) -> PathBuf {
-        match self {
-            OutputMode::Directory => a.join(b),
-            OutputMode::File => a.into(),
-        }
-    }
-}
-
-pub enum AcceptSync {
-    No,
-    YesWithPackages,
-    YesNoPackages,
-}
-
-#[derive(Copy, Clone)]
-pub enum ReleaseVersion<'a> {
-    Latest,
-    Other(&'a str),
-}
-
-impl<'a> ReleaseVersion<'a> {
-    pub fn new(version: &'a str) -> Self {
-        if version.to_lowercase() == "latest" {
-            Self::Latest
-        } else {
-            Self::Other(version)
-        }
-    }
-
-    pub fn is_latest(&self) -> bool {
-        matches!(self, Self::Latest)
-    }
-}
-
-// the downloaded release with its Release struct and downloaded JSON raw data.
-// also, a bool telling this is the latest or not.
-pub struct DownloadedRelease {
-    pub release: Release,
-    pub bytes: Vec<u8>,
-    pub is_latest: bool,
-}
 
 fn suggest_similar<'a>(name: &str, pool: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
     let mut scored: Vec<(f64, &str)> = pool
@@ -252,6 +156,7 @@ fn print_orphan(name: &str, pkg: &InstalledPackage) {
 
 pub fn write_entries(entries: &[Entry], orphaned: &[String], state: &State, opts: WriteOptions) {
     if opts.verbose {
+        // Verbose already prints every field, so `columns` doesn't apply
         for entry in entries {
             entry.print_detailed(state.get_package(&entry.name));
         }
@@ -262,10 +167,17 @@ pub fn write_entries(entries: &[Entry], orphaned: &[String], state: &State, opts
             }
         }
     } else {
-        list_entries(entries, orphaned, state, opts.display, |e| {
+        list_entries(entries, orphaned, state, opts.display, opts.columns, |e| {
             (opts.show_marker && state.package_exists(&e.name)).then_some(Marker::Installed)
         });
     }
+}
+
+// None when there's nothing to show, so the cell is treated as having no value
+fn join<T: ToString>(items: impl IntoIterator<Item = T>) -> Option<String> {
+    let items: Vec<String> = items.into_iter().map(|i| i.to_string()).collect();
+
+    (!items.is_empty()).then(|| items.join(", "))
 }
 
 pub fn list_entries(
@@ -273,6 +185,7 @@ pub fn list_entries(
     orphaned: &[String],
     state: &State,
     display: VersionDisplay,
+    columns: ShowFilters,
     marker: impl Fn(&Entry) -> Option<Marker>,
 ) {
     let installed_version = |e: &Entry| state.get_package(&e.name).map(|p| p.version.clone());
@@ -287,6 +200,13 @@ pub fn list_entries(
     let show_time = entries.iter().any(|e| state.package_exists(&e.name))
         || (matches!(display, VersionDisplay::Installed) && !orphaned.is_empty());
 
+    // Same order as the values in each row
+    let extra_columns = [
+        (columns.bins, "Bins"),
+        (columns.languages, "Languages"),
+        (columns.categories, "Categories"),
+    ];
+
     let mut table = Table::new().column("Name", table::LONG_COL);
     table = if show_divergence {
         table
@@ -298,6 +218,12 @@ pub fn list_entries(
 
     let mut table = table.column("Source", table::SHORT_COL);
 
+    for (enabled, title) in extra_columns {
+        if enabled {
+            table = table.column(title, table::LONG_COL);
+        }
+    }
+
     if show_time {
         table = table.column("Installed", table::SHORT_COL);
     }
@@ -307,6 +233,7 @@ pub fn list_entries(
                      current: Option<String>,
                      registry: Option<String>,
                      source: Option<String>,
+                     extras: [Option<String>; 3],
                      time: Option<OffsetDateTime>,
                      marker: Option<Marker>| {
         let mut cells = vec![name];
@@ -325,6 +252,12 @@ pub fn list_entries(
 
         cells.push(source.map(|s| s.dimmed()).into());
 
+        for ((enabled, _), value) in extra_columns.into_iter().zip(extras) {
+            if enabled {
+                cells.push(value.map(|v| v.normal()).into());
+            }
+        }
+
         if show_time {
             cells.push(time.map(|t| format_age(t).dimmed()).into());
         }
@@ -339,11 +272,22 @@ pub fn list_entries(
             e.name.normal()
         };
 
+        // Installed packages report the bins actually in state
+        let bins = match state.get_package(&e.name) {
+            Some(pkg) => join(binary_names(pkg)),
+            None => {
+                let mut names: Vec<_> = e.bin.iter().flat_map(|b| b.keys()).collect();
+                names.sort();
+                join(names)
+            }
+        };
+
         table.push_row(build_row(
             name.into(),
             installed_version(e),
             Some(e.source.purl.version.clone()),
             Some(e.source.purl.kind.to_string()),
+            [bins, join(&e.languages), join(&e.categories)],
             installed_at(&e.name),
             marker(e),
         ));
@@ -356,11 +300,15 @@ pub fn list_entries(
             VersionDisplay::RegistryIfMatches => None,
         };
 
+        // Languages and categories come from the registry, so orphans have none
+        let bins = installed.and_then(|p| join(binary_names(p)));
+
         table.push_row(build_row(
             name.as_str().into(),
             installed.map(|p| p.version.clone()),
             None,
             installed.map(|p| p.install_kind.to_string()),
+            [bins, None, None],
             installed.map(|p| p.install_time),
             Some(Marker::NotInRegistry),
         ));
@@ -412,9 +360,14 @@ fn print_plan(
         action_count
     );
 
-    list_entries(pkgs, orphaned, state, action.to_display(), |e| {
-        marker_for(action, state, e)
-    });
+    list_entries(
+        pkgs,
+        orphaned,
+        state,
+        action.to_display(),
+        Default::default(),
+        |e| marker_for(action, state, e),
+    );
 }
 
 fn confirm(action: &Action, yes: bool) -> bool {

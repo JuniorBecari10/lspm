@@ -15,7 +15,7 @@ use crate::{
     disk,
     log::Format,
     note,
-    operations::util::{Output, OutputMode},
+    operations::model::{Output, OutputMode},
     paths,
     registry::model::{
         self, Asset, Build, PackageManager, ResolvedDownloads, ResolvedEntry, ResolvedVariant,

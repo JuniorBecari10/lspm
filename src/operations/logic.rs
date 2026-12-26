@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::{
-    operations::util::{Output, OutputMode},
+    operations::model::{Output, OutputMode},
     packages,
     registry::{
         model::{Entry, Platform},

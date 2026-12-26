@@ -57,8 +57,6 @@ pub struct RemoveArgs {
     pub yes: bool,
 }
 
-// TODO: add the versions flag here as well, and others if necessary
-// and fix the problem by actually linking it to clap and the ListArgs struct
 #[derive(Args, Debug)]
 pub struct ListArgs {
     /// List installed packages instead
@@ -70,9 +68,28 @@ pub struct ListArgs {
     pub verbose: bool,
 
     // --- flags, used only without verbose ---
-    /// Flag to show binary names of the package
+    /// Show binary names of the package
     #[arg(short, long, conflicts_with = "verbose")]
     pub bins: bool,
+
+    /// Show supported languages by the package
+    #[arg(short, long, conflicts_with = "verbose")]
+    pub languages: bool,
+
+    /// Show categories of the package
+    #[arg(short, long, conflicts_with = "verbose")]
+    pub categories: bool,
+
+    /// Enable all extra flags
+    #[arg(
+        short,
+        long,
+        conflicts_with = "verbose",
+        conflicts_with = "bins",
+        conflicts_with = "languages",
+        conflicts_with = "categories"
+    )]
+    pub all: bool,
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
@@ -106,6 +123,30 @@ pub struct SearchArgs {
     /// Write more info when listing; this will write more than one line per package
     #[arg(short, long)]
     pub verbose: bool,
+
+    // --- flags, used only without verbose ---
+    /// Show binary names of the package
+    #[arg(short, long, conflicts_with = "verbose")]
+    pub bins: bool,
+
+    /// Show supported languages by the package
+    #[arg(short, long, conflicts_with = "verbose")]
+    pub languages: bool,
+
+    /// Show categories of the package
+    #[arg(short, long, conflicts_with = "verbose")]
+    pub categories: bool,
+
+    /// Enable all extra flags
+    #[arg(
+        short,
+        long,
+        conflicts_with = "verbose",
+        conflicts_with = "bins",
+        conflicts_with = "languages",
+        conflicts_with = "categories"
+    )]
+    pub all: bool,
 }
 
 #[derive(Args, Debug)]

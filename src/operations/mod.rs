@@ -7,11 +7,10 @@ use crate::{
     log::Format,
     operations::{
         model::{
-            Action, DeleteFlags, OperationResult, PackageSelection, RegistryListArgs,
-            RegistrySetVersionArgs, RegistrySyncArgs, SearchQuery,
+            Action, DeleteFlags, ListFlags, OperationResult, PackageSelection, RegistryListArgs,
+            RegistrySetVersionArgs, RegistrySyncArgs, SearchQuery, ShowFilters,
         },
         selection::Selection,
-        util::ListFlags,
     },
     paths,
 };
@@ -48,7 +47,11 @@ pub fn remove(args: model::RemoveArgs) -> OperationResult {
 }
 
 pub fn list(args: model::ListArgs) -> OperationResult {
-    subcommands::list_packages(ListFlags::new(args.installed, args.verbose), None)
+    subcommands::list_packages(
+        ListFlags::new(args.installed, args.verbose),
+        ShowFilters::from_raw_flags(args.bins, args.languages, args.categories, args.all),
+        None,
+    )
 }
 
 pub fn search(args: model::SearchArgs) -> OperationResult {
@@ -65,6 +68,7 @@ pub fn search(args: model::SearchArgs) -> OperationResult {
 
     subcommands::list_packages(
         ListFlags::new(args.installed, args.verbose),
+        ShowFilters::from_raw_flags(args.bins, args.languages, args.categories, args.all),
         Some(SearchQuery {
             pattern,
             filters: args.filters,

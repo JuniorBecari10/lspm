@@ -10,9 +10,11 @@ use crate::{
     note,
     operations::{
         logic,
-        model::{Action, OperationResult, PackageSelection, SearchQuery},
-        prelude,
-        util::{self, AcceptSync, ListFlags, ReleaseVersion},
+        model::{
+            AcceptSync, Action, ListFlags, OperationResult, PackageSelection, ReleaseVersion,
+            SearchQuery, ShowFilters, WriteOptions,
+        },
+        prelude, util,
     },
     registry::{
         self,
@@ -158,7 +160,11 @@ pub fn run_action(
     )
 }
 
-pub fn list_packages(flags: ListFlags, query: Option<SearchQuery>) -> OperationResult {
+pub fn list_packages(
+    flags: ListFlags,
+    filters: ShowFilters,
+    query: Option<SearchQuery>,
+) -> OperationResult {
     let (registry, _, state, _lock) = prelude::prelude();
 
     let (mut entries, mut orphaned): (Vec<Entry>, Vec<String>) = if flags.installed {
@@ -193,14 +199,14 @@ pub fn list_packages(flags: ListFlags, query: Option<SearchQuery>) -> OperationR
             .as_ref()
             .filter(|q| !q.filters.is_empty())
             .map(|q| {
-                let filters = q
+                let fields = q
                     .filters
                     .iter()
                     .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ");
 
-                format!(" in {filters}")
+                format!(" in {fields}")
             })
             .unwrap_or_default();
 
@@ -228,8 +234,13 @@ pub fn list_packages(flags: ListFlags, query: Option<SearchQuery>) -> OperationR
         (false, false) => "All packages:\n",
     };
 
+    let opts = WriteOptions {
+        columns: filters,
+        ..flags.into()
+    };
+
     header!("{header_text}");
-    util::write_entries(&entries, &orphaned, &state, flags.into());
+    util::write_entries(&entries, &orphaned, &state, opts);
 
     OperationResult::Success
 }

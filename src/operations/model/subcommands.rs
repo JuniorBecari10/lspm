@@ -1,9 +1,17 @@
-use std::{fmt::Display, process::ExitCode};
+use std::{
+    fmt::Display,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
 
 use colored::Colorize;
 use regex::Regex;
 
-use crate::{operations::model::SearchFilter, registry::model::Entry, state::State};
+use crate::{
+    operations::model::SearchFilter,
+    registry::model::{Entry, Release},
+    state::State,
+};
 
 pub enum OperationResult {
     Success,
@@ -87,7 +95,7 @@ impl Action {
         }
     }
 
-    pub const fn to_display(&self) -> VersionDisplay {
+    pub const fn to_display(self) -> VersionDisplay {
         match self {
             Action::Install => VersionDisplay::RegistryIfMatches,
             Action::Remove | Action::Sync => VersionDisplay::Installed,
@@ -167,4 +175,130 @@ impl SearchQuery {
 
         name_is_active && self.pattern.is_match(name)
     }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ShowFilters {
+    pub bins: bool,
+    pub languages: bool,
+    pub categories: bool,
+}
+
+impl ShowFilters {
+    const ALL: Self = Self {
+        bins: true,
+        languages: true,
+        categories: true,
+    };
+
+    pub fn from_raw_flags(bins: bool, languages: bool, categories: bool, all: bool) -> Self {
+        if all {
+            // ignore the others and enable all flags
+            Self::ALL
+        } else {
+            Self {
+                bins,
+                languages,
+                categories,
+            }
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug)]
+pub struct Output<'a> {
+    pub output: &'a [PathBuf],
+    pub mode: OutputMode,
+}
+
+impl<'a> Output<'a> {
+    pub fn new(output: &'a [PathBuf], mode: OutputMode) -> Self {
+        Self { output, mode }
+    }
+}
+
+/// groups flags used in 'list' and 'search' commands.
+#[derive(Copy, Clone, Debug)]
+pub struct ListFlags {
+    pub installed: bool,
+    pub verbose: bool,
+}
+
+impl ListFlags {
+    pub fn new(installed: bool, verbose: bool) -> Self {
+        Self { installed, verbose }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct WriteOptions {
+    pub display: VersionDisplay,
+    pub verbose: bool,
+    pub show_marker: bool,
+    pub columns: ShowFilters,
+}
+
+impl From<ListFlags> for WriteOptions {
+    fn from(flags: ListFlags) -> Self {
+        Self {
+            display: if flags.installed {
+                VersionDisplay::Installed
+            } else {
+                VersionDisplay::RegistryIfMatches
+            },
+
+            verbose: flags.verbose,
+            show_marker: !flags.installed,
+            columns: Default::default(),
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug)]
+pub enum OutputMode {
+    Directory,
+    File,
+}
+
+impl OutputMode {
+    pub fn join_if_dir(&self, a: &Path, b: impl AsRef<Path>) -> PathBuf {
+        match self {
+            OutputMode::Directory => a.join(b),
+            OutputMode::File => a.into(),
+        }
+    }
+}
+
+pub enum AcceptSync {
+    No,
+    YesWithPackages,
+    YesNoPackages,
+}
+
+#[derive(Copy, Clone)]
+pub enum ReleaseVersion<'a> {
+    Latest,
+    Other(&'a str),
+}
+
+impl<'a> ReleaseVersion<'a> {
+    pub fn new(version: &'a str) -> Self {
+        if version.to_lowercase() == "latest" {
+            Self::Latest
+        } else {
+            Self::Other(version)
+        }
+    }
+
+    pub fn is_latest(&self) -> bool {
+        matches!(self, Self::Latest)
+    }
+}
+
+// the downloaded release with its Release struct and downloaded JSON raw data.
+// also, a bool telling this is the latest or not.
+pub struct DownloadedRelease {
+    pub release: Release,
+    pub bytes: Vec<u8>,
+    pub is_latest: bool,
 }

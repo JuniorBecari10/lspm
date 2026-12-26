@@ -7,7 +7,7 @@ use anyhow::anyhow;
 
 use crate::{
     disk, note,
-    operations::util::ReleaseVersion,
+    operations::model::ReleaseVersion,
     paths,
     registry::model::{RawRegistry, Registry, Release},
     start,

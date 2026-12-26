@@ -10,7 +10,7 @@ use std::{
 };
 
 use crate::{
-    operations::util::{Output, OutputMode},
+    operations::model::{Output, OutputMode},
     paths,
     registry::model::{Build, PackageManager, ResolvedDownloads, ResolvedEntry},
     state::Links,

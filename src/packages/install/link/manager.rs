@@ -3,7 +3,7 @@ use anyhow::Context;
 use crate::{
     disk,
     log::Format,
-    operations::util::{Output, OutputMode},
+    operations::model::{Output, OutputMode},
     packages::{install::link::asset::write_shim, link::util},
     paths,
     state::Links,
