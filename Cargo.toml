@@ -2,6 +2,7 @@
 name = "lspm"
 version = "0.3.0"
 edition = "2024"
+rust-version = "1.89"
 description = "A standalone, cross-platform package manager for LSP and DAP servers, linters, and formatters."
 readme = "README.md"
 repository = "https://github.com/JuniorBecari10/lspm"
