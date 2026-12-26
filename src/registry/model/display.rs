@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use crate::{
     log::Format,
-    operations,
+    operations::{self, model::MarkerColors},
     registry::model::{Arch, Category, Entry, InstallKind, Libc, Os, Platform, Variant},
     state::InstalledPackage,
     table::{fields::Fields, util},
@@ -37,21 +37,21 @@ impl Entry {
         match installed.map(|p| p.version.as_str()) {
             Some(version) if version != registry_version => {
                 fields
-                    .field("Registry Version", registry_version.cyan())
-                    .field("Installed Version", version.green());
+                    .field("Registry Version", registry_version.latest_color())
+                    .field("Installed Version", version.installed_color());
             }
             Some(_) => {
                 fields.field(
                     "Version",
                     format!(
                         "{}  {}",
-                        registry_version.green(),
-                        "(matches registry)".green()
+                        registry_version.installed_color(),
+                        "(matches registry)".installed_color()
                     ),
                 );
             }
             None => {
-                fields.field("Version", registry_version.cyan());
+                fields.field("Version", registry_version.latest_color());
             }
         }
 

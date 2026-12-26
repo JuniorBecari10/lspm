@@ -24,6 +24,7 @@ use crate::{
 };
 
 // TODO: test installation (and sync) with a registry so old that it doesn't even have it listed
+// maybe orphan support already handles it
 pub fn install(entry: &ResolvedEntry, state: &mut State, output: Output<'_>) -> anyhow::Result<()> {
     let name_path = model::util::sanitize_path_component(&entry.name);
 

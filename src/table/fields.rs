@@ -39,6 +39,7 @@ impl Fields {
         I::Item: Display,
     {
         let items: Vec<String> = items.into_iter().map(|i| i.to_string()).collect();
+
         if items.is_empty() {
             self.field(label, empty.red().bold())
         } else {
@@ -69,6 +70,7 @@ impl Fields {
             let label = format!("{:<label_width$}", format!("{label}:"));
             out.push_str(&format!("{indent}{}{gap}{value}\n", label.dimmed()));
         }
+
         out
     }
 }

@@ -8,8 +8,8 @@ use crate::{
     end, end_error, error, header,
     log::Format,
     operations::model::{
-        AcceptSync, Action, DownloadedRelease, Marker, OperationResult, PackageSelection,
-        ReleaseVersion, ShowFilters, VersionDisplay, WriteOptions,
+        AcceptSync, Action, DownloadedRelease, Marker, MarkerColors, OperationResult,
+        PackageSelection, ReleaseVersion, ShowFilters, VersionDisplay, WriteOptions,
     },
     registry::{
         self,
@@ -127,7 +127,7 @@ pub fn format_age(time: OffsetDateTime) -> String {
 pub fn installed_label(pkg: &InstalledPackage) -> String {
     format!(
         "{} {}",
-        "Installed".green().bold(),
+        "Installed".installed_color().bold(),
         format_age(pkg.install_time).dimmed()
     )
 }
@@ -146,7 +146,7 @@ fn print_orphan(name: &str, pkg: &InstalledPackage) {
 
     let mut fields = Fields::new();
     fields
-        .field("Installed Version", pkg.version.green())
+        .field("Installed Version", pkg.version.installed_color())
         .field("Source", pkg.install_kind.to_string())
         .list("Bins", binary_names(pkg), "No bins");
     fields.print();
@@ -239,15 +239,15 @@ pub fn list_entries(
         let mut cells = vec![name];
 
         if show_divergence {
-            cells.push(current.map(|v| v.cyan()).into());
-            cells.push(registry.map(|v| v.green()).into());
+            cells.push(current.map(|v| v.latest_color()).into());
+            cells.push(registry.map(|v| v.installed_color()).into());
         } else {
             let version = match display {
                 VersionDisplay::Installed => current,
                 VersionDisplay::RegistryIfMatches => registry,
             };
 
-            cells.push(version.map(|v| v.cyan()).into());
+            cells.push(version.map(|v| v.latest_color()).into());
         }
 
         cells.push(source.map(|s| s.dimmed()).into());
@@ -395,8 +395,8 @@ fn print_sync_table(entries: &[Entry], state: &State, needs_sync: impl Fn(&Entry
         table.push_row(
             Row::new([
                 e.name.as_str().into(),
-                current.cyan().into(),
-                registry.map(|v| v.green()).into(),
+                current.latest_color().into(),
+                registry.map(|v| v.installed_color()).into(),
             ])
             .marker(synced.then_some(Marker::Synced)),
         );
@@ -519,8 +519,8 @@ pub fn list_release_tags(tags: &[String], current: &str, page: u32) {
         let is_installed = tag == current;
 
         let cell: Cell = match (is_latest, is_installed) {
-            (_, true) => tag.green().into(),
-            (true, false) => tag.cyan().into(),
+            (_, true) => tag.installed_color().into(),
+            (true, false) => tag.latest_color().into(),
             (false, false) => tag.as_str().into(),
         };
 

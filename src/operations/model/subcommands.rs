@@ -4,7 +4,7 @@ use std::{
     process::ExitCode,
 };
 
-use colored::Colorize;
+use colored::{ColoredString, Colorize};
 use regex::Regex;
 
 use crate::{
@@ -112,16 +112,43 @@ pub enum Marker {
     NotInRegistry,
 }
 
-// TODO: implement colors for each kind, so they use '.installed_color()' instead of '.green()', for example.
+pub trait MarkerColors: Colorize {
+    fn installed_color(self) -> ColoredString {
+        self.green()
+    }
+
+    fn not_installed_color(self) -> ColoredString {
+        self.yellow()
+    }
+
+    fn synced_color(self) -> ColoredString {
+        self.purple()
+    }
+
+    fn not_synced_color(self) -> ColoredString {
+        self.bright_magenta()
+    }
+
+    fn latest_color(self) -> ColoredString {
+        self.cyan()
+    }
+
+    fn not_in_registry_color(self) -> ColoredString {
+        self.red()
+    }
+}
+
+impl<T: Colorize> MarkerColors for T {}
+
 impl Marker {
     pub fn render(&self) -> String {
         match self {
-            Marker::Installed => "(installed)".green(),
-            Marker::NotInstalled => "(not installed)".yellow(),
-            Marker::Synced => "(synced)".purple(),
-            Marker::NotSynced => "(not synced)".magenta(),
-            Marker::Latest => "(latest)".cyan(),
-            Marker::NotInRegistry => "(not in registry)".red(),
+            Marker::Installed => "(installed)".installed_color(),
+            Marker::NotInstalled => "(not installed)".not_installed_color(),
+            Marker::Synced => "(synced)".synced_color(),
+            Marker::NotSynced => "(not synced)".not_synced_color(),
+            Marker::Latest => "(latest)".latest_color(),
+            Marker::NotInRegistry => "(not in registry)".not_in_registry_color(),
         }
         .to_string()
     }
