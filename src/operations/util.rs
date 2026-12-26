@@ -5,6 +5,7 @@ use std::{
 
 use colored::Colorize;
 use dialoguer::Confirm;
+use time::OffsetDateTime;
 
 use crate::{
     end, end_error, error, header,
@@ -15,11 +16,12 @@ use crate::{
         model::{Entry, Registry, Release},
     },
     start,
-    state::State,
+    state::{InstalledPackage, State},
     step,
-    table::{self, Table, cell::Cell, row::Row},
+    table::{self, Table, cell::Cell, fields::Fields, row::Row},
 };
 
+// how much it needs to be close to the word you typed to be in the suggestion list
 const SUGGESTION_THRESHOLD: f64 = 0.7;
 const MAX_SUGGESTIONS: usize = 3;
 
@@ -32,6 +34,41 @@ pub struct Output<'a> {
 impl<'a> Output<'a> {
     pub fn new(output: &'a [PathBuf], mode: OutputMode) -> Self {
         Self { output, mode }
+    }
+}
+
+/// groups flags used in 'list' and 'search' commands.
+#[derive(Copy, Clone, Debug)]
+pub struct ListFlags {
+    pub installed: bool,
+    pub verbose: bool,
+}
+
+impl ListFlags {
+    pub fn new(installed: bool, verbose: bool) -> Self {
+        Self { installed, verbose }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct WriteOptions {
+    pub display: VersionDisplay,
+    pub verbose: bool,
+    pub show_marker: bool,
+}
+
+impl From<ListFlags> for WriteOptions {
+    fn from(flags: ListFlags) -> Self {
+        Self {
+            display: if flags.installed {
+                VersionDisplay::Installed
+            } else {
+                VersionDisplay::RegistryIfMatches
+            },
+
+            verbose: flags.verbose,
+            show_marker: !flags.installed,
+        }
     }
 }
 
@@ -172,23 +209,61 @@ pub const fn plural<'a>(count: usize, singular: &'a str, plural: &'a str) -> &'a
     if count == 1 { singular } else { plural }
 }
 
-pub fn write_entries(
-    entries: &[Entry],
-    orphaned: &[String],
-    state: &State,
-    display: VersionDisplay,
-    verbose: bool,
-    show_marker: bool,
-) {
-    let installed_version = |e: &Entry| state.get_package(&e.name).map(|pkg| pkg.version.clone());
+pub fn format_age(time: OffsetDateTime) -> String {
+    let age = OffsetDateTime::now_utc() - time;
 
-    if verbose {
+    match age.whole_seconds() {
+        ..60 => "just now".to_string(),
+        60..3_600 => format!("{} minutes ago", age.whole_minutes()),
+        3_600..86_400 => format!("{} hours ago", age.whole_hours()),
+        _ => format!("{} days ago", age.whole_days()),
+    }
+}
+
+pub fn installed_label(pkg: &InstalledPackage) -> String {
+    format!(
+        "{} {}",
+        "Installed".green().bold(),
+        format_age(pkg.install_time).dimmed()
+    )
+}
+
+pub fn binary_names(pkg: &InstalledPackage) -> Vec<String> {
+    let mut names: Vec<String> = pkg.links.keys().cloned().collect();
+    names.sort();
+    names
+}
+
+fn print_orphan(name: &str, pkg: &InstalledPackage) {
+    println!("{}", name.bold());
+    println!("{}", table::util::rule(table::util::display_width(name)));
+    println!("  {} (not in registry)", installed_label(pkg));
+    println!();
+
+    let mut fields = Fields::new();
+    fields
+        .field("Installed Version", pkg.version.green())
+        .field("Source", pkg.install_kind.to_string())
+        .list("Bins", binary_names(pkg), "No bins");
+    fields.print();
+
+    println!();
+}
+
+pub fn write_entries(entries: &[Entry], orphaned: &[String], state: &State, opts: WriteOptions) {
+    if opts.verbose {
         for entry in entries {
-            entry.print_detailed(installed_version(entry), show_marker);
+            entry.print_detailed(state.get_package(&entry.name));
+        }
+
+        for name in orphaned {
+            if let Some(pkg) = state.get_package(name) {
+                print_orphan(name, pkg);
+            }
         }
     } else {
-        list_entries(entries, orphaned, state, display, |e| {
-            (show_marker && state.package_exists(&e.name)).then_some(Marker::Installed)
+        list_entries(entries, orphaned, state, opts.display, |e| {
+            (opts.show_marker && state.package_exists(&e.name)).then_some(Marker::Installed)
         });
     }
 }
@@ -201,11 +276,16 @@ pub fn list_entries(
     marker: impl Fn(&Entry) -> Option<Marker>,
 ) {
     let installed_version = |e: &Entry| state.get_package(&e.name).map(|p| p.version.clone());
+    let installed_at = |name: &str| state.get_package(name).map(|p| p.install_time);
 
     let show_divergence = matches!(display, VersionDisplay::RegistryIfMatches)
         && entries
             .iter()
             .any(|e| installed_version(e).is_some_and(|v| v != e.source.purl.version));
+
+    // Orphans only carry installed info in Installed mode
+    let show_time = entries.iter().any(|e| state.package_exists(&e.name))
+        || (matches!(display, VersionDisplay::Installed) && !orphaned.is_empty());
 
     let mut table = Table::new().column("Name", table::LONG_COL);
     table = if show_divergence {
@@ -218,11 +298,16 @@ pub fn list_entries(
 
     let mut table = table.column("Source", table::SHORT_COL);
 
+    if show_time {
+        table = table.column("Installed", table::SHORT_COL);
+    }
+
     // Shared by registry entries and orphans. None = no value
     let build_row = |name: Cell,
                      current: Option<String>,
                      registry: Option<String>,
                      source: Option<String>,
+                     time: Option<OffsetDateTime>,
                      marker: Option<Marker>| {
         let mut cells = vec![name];
 
@@ -239,6 +324,11 @@ pub fn list_entries(
         }
 
         cells.push(source.map(|s| s.dimmed()).into());
+
+        if show_time {
+            cells.push(time.map(|t| format_age(t).dimmed()).into());
+        }
+
         Row::new(cells).marker(marker)
     };
 
@@ -254,6 +344,7 @@ pub fn list_entries(
             installed_version(e),
             Some(e.source.purl.version.clone()),
             Some(e.source.purl.kind.to_string()),
+            installed_at(&e.name),
             marker(e),
         ));
     }
@@ -270,6 +361,7 @@ pub fn list_entries(
             installed.map(|p| p.version.clone()),
             None,
             installed.map(|p| p.install_kind.to_string()),
+            installed.map(|p| p.install_time),
             Some(Marker::NotInRegistry),
         ));
     }
@@ -360,7 +452,6 @@ fn print_sync_table(entries: &[Entry], state: &State, needs_sync: impl Fn(&Entry
     table.print();
 }
 
-// TODO: revise all subcommands and change to not print a newline before command data
 pub fn accepted_sync(
     entries: &[Entry],
     state: &State,

@@ -4,7 +4,7 @@ A standalone, cross-platform package manager for LSP and DAP servers,
 linters, and formatters. It reads from the [Mason](https://github.com/mason-org/mason-registry)
 registry without depending on Neovim or any specific editor.
 
-Version: **0.3.0 beta**.
+Version: **0.3.0**.
 
 ## Motivation
 

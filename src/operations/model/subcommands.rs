@@ -24,11 +24,13 @@ impl From<OperationResult> for ExitCode {
     }
 }
 
+#[derive(Copy, Clone)]
 pub enum VersionDisplay {
     Installed,
     RegistryIfMatches,
 }
 
+#[derive(Copy, Clone)]
 pub enum Action {
     Install,
     Remove,

@@ -10,9 +10,9 @@ use crate::{
     note,
     operations::{
         logic,
-        model::{Action, OperationResult, PackageSelection, SearchQuery, VersionDisplay},
+        model::{Action, OperationResult, PackageSelection, SearchQuery},
         prelude,
-        util::{self, AcceptSync, ReleaseVersion},
+        util::{self, AcceptSync, ListFlags, ReleaseVersion},
     },
     registry::{
         self,
@@ -158,14 +158,10 @@ pub fn run_action(
     )
 }
 
-pub fn list_packages(
-    installed: bool,
-    verbose: bool,
-    query: Option<SearchQuery>,
-) -> OperationResult {
+pub fn list_packages(flags: ListFlags, query: Option<SearchQuery>) -> OperationResult {
     let (registry, _, state, _lock) = prelude::prelude();
 
-    let (entries, orphaned): (Vec<Entry>, Vec<String>) = if installed {
+    let (mut entries, mut orphaned): (Vec<Entry>, Vec<String>) = if flags.installed {
         let mut by_name: HashMap<String, Entry> = registry
             .0
             .into_iter()
@@ -187,53 +183,37 @@ pub fn list_packages(
         (registry.0, Vec::new())
     };
 
-    let entries: Vec<Entry> = match query {
-        Some(ref q) => entries.into_iter().filter(|e| q.matches(e)).collect(),
-        None => entries,
-    };
-
-    let orphaned: Vec<String> = match query {
-        Some(ref q) => orphaned
-            .into_iter()
-            .filter(|name| q.matches_name(name))
-            .collect(),
-        None => orphaned,
-    };
+    if let Some(q) = &query {
+        entries.retain(|e| q.matches(e));
+        orphaned.retain(|name| q.matches_name(name));
+    }
 
     if entries.is_empty() && orphaned.is_empty() {
         let field_suffix = query
             .as_ref()
-            .and_then(|q| {
-                if q.filters.is_empty() {
-                    None
-                } else {
-                    Some(
-                        q.filters
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect::<Vec<_>>()
-                            .join(", "),
-                    )
-                }
+            .filter(|q| !q.filters.is_empty())
+            .map(|q| {
+                let filters = q
+                    .filters
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+
+                format!(" in {filters}")
             })
-            .map(|f| format!(" in {f}"))
             .unwrap_or_default();
 
-        let msg = match (installed, query) {
+        let msg = match (flags.installed, query) {
             (true, Some(q)) => format!(
-                "No installed packages match '{}'{field_suffix}.",
-                q.pattern.as_str()
+                "No installed packages match {}{field_suffix}.",
+                q.pattern.as_str().quote()
             ),
-
             (true, None) => "There are no packages installed.".to_string(),
-
-            (false, Some(q)) => {
-                format!(
-                    "No packages match {}{field_suffix}.",
-                    q.pattern.as_str().quote()
-                )
-            }
-
+            (false, Some(q)) => format!(
+                "No packages match {}{field_suffix}.",
+                q.pattern.as_str().quote()
+            ),
             (false, None) => "No packages found.".to_string(),
         };
 
@@ -241,23 +221,15 @@ pub fn list_packages(
         return OperationResult::Success;
     }
 
-    if !entries.is_empty() {
-        let header_text = match (installed, query.is_some()) {
-            (true, true) => "All matching installed packages:\n",
-            (true, false) => "Installed packages:\n",
-            (false, true) => "All matching packages:\n",
-            (false, false) => "All packages:\n",
-        };
+    let header_text = match (flags.installed, query.is_some()) {
+        (true, true) => "All matching installed packages:\n",
+        (true, false) => "Installed packages:\n",
+        (false, true) => "All matching packages:\n",
+        (false, false) => "All packages:\n",
+    };
 
-        let display = if installed {
-            VersionDisplay::Installed
-        } else {
-            VersionDisplay::RegistryIfMatches
-        };
-
-        header!("{header_text}");
-        util::write_entries(&entries, &orphaned, &state, display, verbose, !installed);
-    }
+    header!("{header_text}");
+    util::write_entries(&entries, &orphaned, &state, flags.into());
 
     OperationResult::Success
 }

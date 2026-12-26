@@ -2,14 +2,16 @@ use std::fmt::Display;
 
 use crate::{
     log::Format,
+    operations,
     registry::model::{Arch, Category, Entry, InstallKind, Libc, Os, Platform, Variant},
+    state::InstalledPackage,
     table::{fields::Fields, util},
 };
 
 use colored::Colorize;
 
 impl Entry {
-    pub fn print_detailed(&self, installed_version: Option<String>, show_marker: bool) {
+    pub fn print_detailed(&self, installed: Option<&InstalledPackage>) {
         let title = if self.deprecation.is_some() {
             self.name.bold().strikethrough()
         } else {
@@ -22,8 +24,8 @@ impl Entry {
         println!("{}", self.description);
         println!();
 
-        if installed_version.is_some() && show_marker {
-            println!("  {}", "Installed".green().bold());
+        if let Some(pkg) = installed {
+            println!("  {}", operations::util::installed_label(pkg));
             println!();
         }
 
@@ -32,11 +34,11 @@ impl Entry {
         let mut fields = Fields::new();
         fields.field("Homepage", self.homepage.url().to_string());
 
-        match installed_version.as_deref() {
-            Some(installed) if installed != registry_version => {
+        match installed.map(|p| p.version.as_str()) {
+            Some(version) if version != registry_version => {
                 fields
                     .field("Registry Version", registry_version.cyan())
-                    .field("Installed Version", installed.green());
+                    .field("Installed Version", version.green());
             }
             Some(_) => {
                 fields.field(
@@ -53,12 +55,22 @@ impl Entry {
             }
         }
 
+        let bins: Vec<String> = match installed {
+            Some(pkg) => operations::util::binary_names(pkg),
+            None => self
+                .bin
+                .iter()
+                .flat_map(|b| b.keys())
+                .map(ToString::to_string)
+                .collect(),
+        };
+
         fields
             .field("Source", self.source.purl.kind.to_string())
             .list("Licenses", &self.licenses, "No licenses")
             .list("Languages", &self.languages, "No languages")
             .list("Categories", &self.categories, "No categories")
-            .list("Bins", self.bin.iter().flat_map(|b| b.keys()), "No bins");
+            .list("Bins", &bins, "No bins");
 
         fields.print();
 

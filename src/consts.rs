@@ -23,7 +23,7 @@ const BANNER_ART: &str = formatcp!(
 
 def_consts!(
     APP_NAME = "lspm",
-    APP_VERSION = "0.3.0 beta",
+    APP_VERSION = "0.3.0",
     APP_DESC = "A standalone, cross-platform package manager for LSP and DAP servers, linters, and formatters.",
     BANNER = BANNER_ART,
 );

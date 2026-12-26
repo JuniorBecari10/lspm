@@ -1,4 +1,4 @@
-use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+use time::OffsetDateTime;
 
 use crate::registry::model::{Arch, Libc, Os, Platform};
 
@@ -40,8 +40,6 @@ fn platform_libc(_os: Os) -> Option<Libc> {
     None // e.g. darwin/windows have no relevant libc value in this registry's scheme
 }
 
-pub fn time_now() -> String {
+pub fn time_now() -> OffsetDateTime {
     OffsetDateTime::now_utc()
-        .format(&Rfc3339)
-        .unwrap_or_default()
 }

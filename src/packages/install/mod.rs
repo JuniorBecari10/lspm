@@ -42,11 +42,7 @@ pub fn install(entry: &ResolvedEntry, state: &mut State, output: Output<'_>) -> 
         output,
     )?;
 
-    state.add_entry(
-        entry,
-        bins,
-        entry.bin.iter().flat_map(|b| b.keys()).cloned().collect(),
-    );
+    state.add_entry(entry, bins);
     Ok(())
 }
 

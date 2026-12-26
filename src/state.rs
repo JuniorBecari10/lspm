@@ -1,14 +1,7 @@
-use std::{
-    collections::{
-        HashMap,
-        hash_map::{Keys, Values},
-    },
-    fs::File,
-    io::Read,
-    path::PathBuf,
-};
+use std::{collections::HashMap, fs::File, io::Read, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 
 use crate::{
     consts, disk, end_error, global,
@@ -18,8 +11,8 @@ use crate::{
 };
 
 // only change this after introducing a breaking change to the state.
-// this means any change to the struct below.
-const SCHEMA_VERSION: u32 = 0;
+// this means any change to the struct below, or to the structs it embeds.
+const SCHEMA_VERSION: u32 = 1;
 
 #[derive(Serialize, Deserialize, Debug, Default)]
 pub struct State {
@@ -36,9 +29,10 @@ pub type Links = Vec<PathBuf>;
 pub struct InstalledPackage {
     pub version: String,
     pub install_kind: InstallKind,
-    pub links: HashMap<String, Links>,
-    pub install_time: String,
-    pub bin_names: Vec<String>,
+    pub links: HashMap<String, Links>, // bin names are the keys of this map
+
+    #[serde(with = "time::serde::rfc3339")]
+    pub install_time: OffsetDateTime,
 }
 
 impl State {
@@ -82,20 +76,14 @@ impl State {
         disk::write_file_atomic_contents(&paths::state_file(), &contents, true)
     }
 
-    pub fn add_entry(
-        &mut self,
-        e: &ResolvedEntry,
-        bin: HashMap<String, Links>,
-        bin_names: Vec<String>,
-    ) {
+    pub fn add_entry(&mut self, e: &ResolvedEntry, links: HashMap<String, Links>) {
         self.installed.insert(
             e.name.clone(),
             InstalledPackage {
                 version: e.source.purl.version.clone(),
                 install_kind: e.source.purl.kind,
-                links: bin,
+                links,
                 install_time: global::time_now(),
-                bin_names,
             },
         );
     }
@@ -112,11 +100,11 @@ impl State {
         self.installed.get(name)
     }
 
-    pub fn names(&self) -> Keys<'_, String, InstalledPackage> {
+    pub fn names(&self) -> impl Iterator<Item = &String> {
         self.installed.keys()
     }
 
-    pub fn packages(&self) -> Values<'_, String, InstalledPackage> {
+    pub fn packages(&self) -> impl Iterator<Item = &InstalledPackage> {
         self.installed.values()
     }
 }

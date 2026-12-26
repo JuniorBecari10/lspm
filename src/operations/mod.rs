@@ -11,9 +11,9 @@ use crate::{
             RegistrySetVersionArgs, RegistrySyncArgs, SearchQuery,
         },
         selection::Selection,
+        util::ListFlags,
     },
     paths,
-    registry::model::Entry,
 };
 
 mod logic;
@@ -48,7 +48,7 @@ pub fn remove(args: model::RemoveArgs) -> OperationResult {
 }
 
 pub fn list(args: model::ListArgs) -> OperationResult {
-    subcommands::list_packages(args.installed, args.verbose, None)
+    subcommands::list_packages(ListFlags::new(args.installed, args.verbose), None)
 }
 
 pub fn search(args: model::SearchArgs) -> OperationResult {
@@ -64,8 +64,7 @@ pub fn search(args: model::SearchArgs) -> OperationResult {
     };
 
     subcommands::list_packages(
-        args.installed,
-        args.verbose,
+        ListFlags::new(args.installed, args.verbose),
         Some(SearchQuery {
             pattern,
             filters: args.filters,
@@ -81,10 +80,8 @@ pub fn info(args: model::InfoArgs) -> OperationResult {
         return OperationResult::Failure;
     };
 
-    let installed_version = |e: &Entry| state.get_package(&e.name).map(|pkg| pkg.version.clone());
-
     for e in entries {
-        e.print_detailed(installed_version(&e), true);
+        e.print_detailed(state.get_package(&e.name));
     }
 
     OperationResult::Success
