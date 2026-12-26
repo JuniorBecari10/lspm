@@ -59,7 +59,6 @@ fn link(
     bin_path: &Path,
     output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
-    dbg!(bins, bin_path);
     link_with(bins, bin_path, output, |name, file, dir, output_mode| {
         let target = output_mode.join_if_dir(dir, name);
 

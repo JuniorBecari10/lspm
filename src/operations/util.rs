@@ -118,9 +118,24 @@ pub fn format_age(time: OffsetDateTime) -> String {
 
     match age.whole_seconds() {
         ..60 => "just now".to_string(),
-        60..3_600 => format!("{} minutes ago", age.whole_minutes()),
-        3_600..86_400 => format!("{} hours ago", age.whole_hours()),
-        _ => format!("{} days ago", age.whole_days()),
+
+        60..3_600 => format!(
+            "{} {} ago",
+            age.whole_minutes(),
+            plural(age.whole_minutes() as usize, "minute", "minutes"),
+        ),
+
+        3_600..86_400 => format!(
+            "{} {} ago",
+            age.whole_hours(),
+            plural(age.whole_hours() as usize, "hour", "hours"),
+        ),
+
+        _ => format!(
+            "{} {} ago",
+            age.whole_days(),
+            plural(age.whole_days() as usize, "day", "days"),
+        ),
     }
 }
 

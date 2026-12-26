@@ -12,7 +12,7 @@ use crate::{
 
 // only change this after introducing a breaking change to the state.
 // this means any change to the struct below, or to the structs it embeds.
-const SCHEMA_VERSION: u32 = 1;
+const SCHEMA_VERSION: u32 = 0;
 
 #[derive(Serialize, Deserialize, Debug, Default)]
 pub struct State {

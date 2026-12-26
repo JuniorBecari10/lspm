@@ -9,7 +9,7 @@ pub mod row;
 pub mod util;
 
 pub const LONG_COL: usize = 15;
-pub const SHORT_COL: usize = 8;
+pub const SHORT_COL: usize = 6;
 
 struct Column {
     header: String,
