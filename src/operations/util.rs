@@ -2,6 +2,7 @@ use std::{collections::HashSet, path::PathBuf};
 
 use colored::Colorize;
 use dialoguer::Confirm;
+use itertools::Itertools;
 use time::OffsetDateTime;
 
 use crate::{
@@ -593,7 +594,7 @@ pub fn installed_names(state: &State) -> Vec<String> {
 
 pub fn resolve_selection(state: &State, selection: PackageSelection) -> Vec<String> {
     match selection {
-        PackageSelection::Specific(items) => items,
+        PackageSelection::Specific(items) => items.into_iter().unique().collect(),
         PackageSelection::All => installed_names(state),
     }
 }

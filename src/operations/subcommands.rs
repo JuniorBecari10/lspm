@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -93,11 +93,10 @@ pub fn run_action(
     selection: PackageSelection,
     yes: bool,
     action: Action,
-    output: Vec<PathBuf>,
+    output: Vec<PathBuf>, // install only, TODO: embed this in enum?
     op: ActionFn,
 ) -> OperationResult {
     let (registry, platform, mut state, _lock) = prelude::prelude();
-
     let pkgs = util::resolve_selection(&state, selection);
 
     if pkgs.is_empty() {
@@ -111,14 +110,26 @@ pub fn run_action(
     };
 
     let (pkgs, orphaned): (Vec<String>, Vec<String>) = if matches!(action, Action::Remove) {
-        let registry_names: std::collections::HashSet<&str> =
-            registry.0.iter().map(|e| e.name.as_str()).collect();
+        let registry_names: HashSet<&str> = registry.0.iter().map(|e| e.name.as_str()).collect();
 
         pkgs.into_iter()
             .partition(|name| registry_names.contains(name.as_str()))
     } else {
         (pkgs, Vec::new())
     };
+
+    if let Action::Remove = action
+        && !orphaned.is_empty()
+    {
+        for orphan in &orphaned {
+            end_error!(
+                "Package {} doesn't exist, neither in the registry nor installed.",
+                orphan.quote()
+            );
+        }
+
+        return OperationResult::Failure;
+    }
 
     let entries = if pkgs.is_empty() {
         Vec::new()

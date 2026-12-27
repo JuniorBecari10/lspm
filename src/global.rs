@@ -2,6 +2,7 @@ use time::OffsetDateTime;
 
 use crate::registry::model::{Arch, Libc, Os, Platform};
 
+// this might be better being a const fn
 pub fn current_platform() -> anyhow::Result<Platform> {
     let os = match std::env::consts::OS {
         "linux" => Os::Linux, // TODO: add compatibility to any Unix-like OS?
