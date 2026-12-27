@@ -65,7 +65,7 @@ impl Action {
     pub const fn past_participle(&self) -> &'static str {
         match self {
             Action::Install => "installed",
-            Action::Remove => "removed",
+            Action::Remove => "not installed",
             Action::Sync => "synced",
         }
     }
