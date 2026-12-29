@@ -8,6 +8,7 @@ use time::OffsetDateTime;
 use crate::{
     end, end_error, error, header,
     log::Format,
+    note,
     operations::model::{
         AcceptSync, Action, DownloadedRelease, Marker, MarkerColors, OperationResult,
         PackageSelection, ReleaseVersion, ShowFilters, VersionDisplay, WriteOptions,
@@ -432,11 +433,13 @@ pub fn accepted_sync(
     let needs_sync = |e: &Entry| !action.should_skip(state, e);
     let action_count = entries.iter().filter(|e| needs_sync(e)).count();
 
+    if has_pending_version {
+        eprintln!();
+    }
+
     // has no action on packages (all of them are synced with the target version)
     if action_count == 0 {
         if has_pending_version && !same_version {
-            eprintln!();
-
             if entries.is_empty() {
                 end!("No packages to sync.");
             } else {
@@ -616,7 +619,12 @@ pub fn announce_pending_version(release: &Release, is_latest: bool, state: &Stat
     let is_installed = release.tag == state.registry_tag;
 
     if is_installed {
-        end!("Version already installed; no need for re-installation.")
+        end!("Version already installed; no need for re-installation.");
+        note!(
+            "Current: {}{}",
+            release.tag.quote(),
+            latest_marker(is_latest),
+        );
     } else {
         start!(
             "Version to be set for registry: {}{}{}",
