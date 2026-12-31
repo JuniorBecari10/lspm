@@ -239,10 +239,10 @@ pub fn list_packages(
     }
 
     let header_text = match (flags.installed, query.is_some()) {
-        (true, true) => "All matching installed packages:\n",
-        (true, false) => "Installed packages:\n",
-        (false, true) => "All matching packages:\n",
-        (false, false) => "All packages:\n",
+        (true, true) => "All matching installed packages:",
+        (true, false) => "Installed packages:",
+        (false, true) => "All matching packages:",
+        (false, false) => "All packages:",
     };
 
     let opts = WriteOptions {

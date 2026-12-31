@@ -56,12 +56,18 @@ impl Entry {
         }
 
         let bins: Vec<String> = match installed {
-            Some(pkg) => operations::util::binary_names(pkg),
+            Some(pkg) => operations::util::binary_names(pkg)
+                .iter()
+                .map(|b| b.quote())
+                .map(|b| b.to_string())
+                .collect(),
+
             None => self
                 .bin
                 .iter()
                 .flat_map(|b| b.keys())
-                .map(ToString::to_string)
+                .map(|b| b.quote())
+                .map(|b| b.to_string())
                 .collect(),
         };
 
@@ -83,8 +89,6 @@ impl Entry {
                 dep.message
             );
         }
-
-        println!();
     }
 }
 

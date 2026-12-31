@@ -141,9 +141,12 @@ pub fn format_age(time: OffsetDateTime) -> String {
     }
 }
 
+// TODO: this hardcodes the spacing the Fields struct computes automatically,
+// so if some property changes in 'print_detailed' and so its length,
+// this will be misaligned.
 pub fn installed_label(pkg: &InstalledPackage) -> String {
     format!(
-        "{} {}",
+        "{}    {}",
         "Installed".installed_color().bold(),
         format_age(pkg.install_time).dimmed()
     )
@@ -173,8 +176,9 @@ fn print_orphan(name: &str, pkg: &InstalledPackage) {
 
 pub fn write_entries(entries: &[Entry], orphaned: &[String], state: &State, opts: WriteOptions) {
     if opts.verbose {
-        // Verbose already prints every field, so `columns` doesn't apply
+        // Verbose already prints every field, so 'columns' doesn't apply
         for entry in entries {
+            println!();
             entry.print_detailed(state.get_package(&entry.name));
         }
 
@@ -392,7 +396,7 @@ fn confirm(action: &Action, yes: bool) -> bool {
 }
 
 /// Sync's table: Name / Current / Registry, no Source column.
-/// A synced row has no registry value (rendered as the placeholder) and a `Synced` marker.
+/// A synced row has no registry value (rendered as the placeholder) and a 'Synced' marker.
 fn print_sync_table(entries: &[Entry], state: &State, needs_sync: impl Fn(&Entry) -> bool) {
     let mut table = Table::new()
         .column("Name", 15)
